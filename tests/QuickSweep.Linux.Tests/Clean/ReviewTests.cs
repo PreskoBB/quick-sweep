@@ -245,15 +245,12 @@ public class ReviewTests
     {
         // "uvx tool" and "npx tool" run the tool from inside the cache
         using var box = new Box();
-        var exe = box.File(program, "");
-        File.Copy("/usr/bin/sleep", exe, true);
-        File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
-        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "30") { UseShellExecute = false })!;
+        using var p = box.Run(program);
         try
         {
             Assert.False(box.Offered("dev-caches", item));
             Assert.False(box.Delete(box.Hand("dev-caches", item)).Success);
-            Assert.True(File.Exists(exe));
+            Assert.True(File.Exists(box.P(program)));
         }
         finally { p.Kill(); p.WaitForExit(); }
         Assert.True(box.Offered("dev-caches", item));

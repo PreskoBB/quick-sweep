@@ -84,11 +84,7 @@ public class CategoryTests
     public void TheRealProgramListFindsARunningProgram()
     {
         using var box = new Box();
-        var fake = box.P("outside/firefox");
-        // copied by cp, not File.Copy: a test that starts a process on another thread would inherit the open file, and starting it then fails with "Text file busy"
-        using (var copy = System.Diagnostics.Process.Start("cp", new[] { "/usr/bin/sleep", fake })) copy.WaitForExit();
-        File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
-        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fake, "30") { UseShellExecute = false })!;
+        using var p = box.Run("outside/firefox");
         try
         {
             var env = box.MakeEnv(box.Home);

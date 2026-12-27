@@ -111,6 +111,22 @@ internal sealed class Box : IDisposable
         return p;
     }
 
+    /// <summary>
+    /// Runs a stand-in for a program: a copy of bash under that name, which waits until it is killed. Not a copy of sleep: where the coreutils are
+    /// one program that goes by its name (Ubuntu 26.04), a renamed copy quits at once. Copied by cp, not File.Copy: a test that starts a process
+    /// on another thread would inherit the open file, and starting it then fails with "Text file busy".
+    /// </summary>
+    public global::System.Diagnostics.Process Run(string path)
+    {
+        var exe = File(path, "");
+        using (var copy = global::System.Diagnostics.Process.Start("cp", new[] { "/usr/bin/bash", exe })) copy.WaitForExit();
+        global::System.IO.File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
+        var start = new global::System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, RedirectStandardInput = true };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("read -t 60");
+        return global::System.Diagnostics.Process.Start(start)!;
+    }
+
     public string Link(string path, string target)
     {
         var p = P(path);
