@@ -54,7 +54,7 @@ public partial class StartupPage : UserControl, IPage
         long off = rows.Where(r => !r.Enabled).Sum(r => r.Entry.RamBytes);
         SumTitle.Text = Palette.Bytes(on);
         int enabled = rows.Count(r => r.Enabled);
-        SumLine.Text = $"RAM used right now by the {enabled} startup app{(enabled == 1 ? "" : "s")} that are switched on" +
+        SumLine.Text = $"RAM used right now by the {enabled} startup app{(enabled == 1 ? " that is" : "s that are")} switched on" +
                        (rows.Count - enabled > 0 ? $"  ·  {rows.Count - enabled} switched off" + (off > 0 ? $" (still running now: {Palette.Bytes(off)}, gone after the next sign-in)" : "") : "") + ".";
     }
 

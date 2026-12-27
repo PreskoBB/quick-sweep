@@ -114,6 +114,10 @@ public class DllHardeningTests
     }
 
     [Fact]
+    public void ARealWindowsFileIsAProtectedFile()
+        => Assert.True(ProtectedFile.IsProtected(Path.Combine(Environment.SystemDirectory, "kernel32.dll"), out var why), why);
+
+    [Fact]
     public void AFileInATempFolderIsNotAProtectedFile()
     {
         string f = Path.Combine(Path.GetTempPath(), "qs-prot-" + Guid.NewGuid().ToString("N")[..8] + ".dll");

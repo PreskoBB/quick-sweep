@@ -28,7 +28,7 @@ public sealed class ScanProgress
 }
 
 /// <summary>Walks a folder tree once and keeps a size tree for the explorer and treemap. Never follows links.</summary>
-public static class DiskScanner
+public static partial class DiskScanner
 {
     const int MaxDepth = 14;
     const long BigFile = 48L * 1024 * 1024;
@@ -36,20 +36,27 @@ public static class DiskScanner
 
     readonly record struct Row(bool IsDir, bool IsLink, long Length, DateTime Write, string Name, string? Full);
 
+#if !LINUX
+    // the Linux build has its own TrimRoot and Lister (one file system, hard links once, names that are not valid text)
+    static string TrimRoot(string root) => root.Length > 3 ? root.TrimEnd('\\') : root;
+    static Func<string, IEnumerable<Row>> Lister(string root) => List;
+
     static FileSystemEnumerable<Row> List(string dir) => new(dir,
         (ref FileSystemEntry e) => new Row(e.IsDirectory, e.Attributes.HasFlag(FileAttributes.ReparsePoint), e.IsDirectory ? 0 : e.Length,
             e.LastWriteTimeUtc.UtcDateTime, e.FileName.ToString(), e.IsDirectory ? e.ToFullPath() : null), Opt);
+#endif
 
     public static DirNode Scan(string root, ScanProgress progress, CancellationToken ct)
     {
-        root = root.Length > 3 ? root.TrimEnd('\\') : root;
+        root = TrimRoot(root);
+        var list = Lister(root);
         var node = new DirNode { Name = root, FullPath = root };
         // top level folders in parallel (2 at a time: kind to spinning disks and to the kernel file-name cache)
         var tops = new List<DirNode>();
         var loose = new List<Row>();
         try
         {
-            foreach (var r in List(root))
+            foreach (var r in list(root))
             {
                 if (r.IsDir) { tops.Add(new DirNode { Name = r.Name, FullPath = r.Full!, Parent = node, IsLink = r.IsLink, Newest = r.Write }); }
                 else if (!r.IsLink) { loose.Add(r); progress.Add(r.Length); }
@@ -58,7 +65,7 @@ public static class DiskScanner
         catch { }
         foreach (var l in loose) { node.OwnBytes += l.Length; node.Files++; if (l.Length >= BigFile) node.BigFiles.Add((l.Name, l.Length)); }
         var opts = new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = ct };
-        Parallel.ForEach(tops.Where(t => !t.IsLink), opts, t => Walk(t, 1, progress, ct));
+        Parallel.ForEach(tops.Where(t => !t.IsLink), opts, t => Walk(list, t, 1, progress, ct));
         foreach (var t in tops)
         {
             node.Children.Add(t);
@@ -71,14 +78,14 @@ public static class DiskScanner
         return node;
     }
 
-    static void Walk(DirNode node, int depth, ScanProgress progress, CancellationToken ct)
+    static void Walk(Func<string, IEnumerable<Row>> list, DirNode node, int depth, ScanProgress progress, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         progress.Current = node.FullPath;
         var subs = new List<DirNode>();
         try
         {
-            foreach (var r in List(node.FullPath))
+            foreach (var r in list(node.FullPath))
             {
                 if (r.IsDir)
                 {
@@ -100,8 +107,8 @@ public static class DiskScanner
         {
             if (!s.IsLink)
             {
-                if (depth >= MaxDepth) { SumOnly(s, progress, ct); s.Truncated = true; }
-                else Walk(s, depth + 1, progress, ct);
+                if (depth >= MaxDepth) { SumOnly(list, s, progress, ct); s.Truncated = true; }
+                else Walk(list, s, depth + 1, progress, ct);
             }
             node.Size += s.Size; node.Files += s.Files; node.Dirs += s.Dirs + 1;
             if (s.Newest > node.Newest) node.Newest = s.Newest;
@@ -113,7 +120,7 @@ public static class DiskScanner
     }
 
     /// <summary>Adds up a deep folder without keeping nodes.</summary>
-    static void SumOnly(DirNode node, ScanProgress progress, CancellationToken ct)
+    static void SumOnly(Func<string, IEnumerable<Row>> list, DirNode node, ScanProgress progress, CancellationToken ct)
     {
         var stack = new Stack<string>();
         stack.Push(node.FullPath);
@@ -123,7 +130,7 @@ public static class DiskScanner
             var d = stack.Pop();
             try
             {
-                foreach (var r in List(d))
+                foreach (var r in list(d))
                 {
                     if (r.IsDir) { if (!r.IsLink) { stack.Push(r.Full!); node.Dirs++; } }
                     else if (!r.IsLink) { node.Size += r.Length; node.Files++; progress.Add(r.Length); if (r.Write > node.Newest) node.Newest = r.Write; }

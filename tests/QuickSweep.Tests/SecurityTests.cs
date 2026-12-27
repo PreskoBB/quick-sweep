@@ -275,6 +275,21 @@ public class StateFolderTests
     public void AnyWriteLikeRightForAnotherAccountIsFlagged(FileSystemRights rights)
         => Assert.NotEmpty(StateFolder.PermissiveEntries(With((Me, rights))));
 
+    [Theory]
+    [InlineData("D:(A;OICIIO;GA;;;CO)", 0)]                     // the placeholder in Program Files: becomes the owner of a future child
+    [InlineData("D:(A;OICIIO;GA;;;CG)", 1)]                     // the group of a file can be the user's own
+    [InlineData("D:(A;OICI;GA;;;CO)", 1)]                       // not a placeholder: it applies to the folder itself
+    [InlineData("D:(A;OICIIO;0x1301bf;;;BU)", 1)]
+    [InlineData("D:(A;OICIIO;GA;;;BU)", 1)]
+    [InlineData("D:(A;OICIIO;GW;;;WD)", 1)]
+    [InlineData("D:PAI(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;BU)(A;OICIIO;GA;;;CO)(A;OICIIO;0x1301bf;;;BU)", 1)]
+    public void OnlyTheCreatorPlaceholderIsExcused(string sddl, int bad)
+    {
+        var s = new DirectorySecurity();
+        s.SetSecurityDescriptorSddlForm(sddl);
+        Assert.Equal(bad, StateFolder.PermissiveEntries(s).Count);
+    }
+
     [Fact]
     public void ReadOnlyForUsersIsFine() => Assert.Empty(StateFolder.PermissiveEntries(With((Users, FileSystemRights.ReadAndExecute))));
 

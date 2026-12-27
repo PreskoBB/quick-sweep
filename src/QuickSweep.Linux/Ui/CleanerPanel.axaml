@@ -1,0 +1,97 @@
+<UserControl x:Class="QuickSweep.Ui.CleanerPanel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:QuickSweep.Ui">
+    <StackPanel>
+        <!-- toolbar -->
+        <Border Theme="{StaticResource Card}" Padding="16,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button x:Name="ScanButton" Content="Scan" Theme="{StaticResource AccentButton}" Padding="18,7" Click="OnScan"/>
+                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="ScanStatus" Theme="{StaticResource Body}" Text="Measures every category without changing anything." TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBlock x:Name="ScanSub" Theme="{StaticResource Faint}" IsVisible="False"/>
+                </StackPanel>
+                <CheckBox x:Name="DryRunSwitch" Grid.Column="2" Theme="{StaticResource Switch}" Content="Dry run (nothing is deleted)" IsChecked="True" Click="OnDryRunChanged" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="SummaryCard" Theme="{StaticResource Card}" Padding="16,12" Margin="0,8,0,0" IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="FoundText" Theme="{StaticResource BigNumber}" FontSize="22" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SelectedText" Theme="{StaticResource Caption}" Margin="0,2,8,0" TextWrapping="Wrap" TextTrimming="None"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Select all safe" Theme="{StaticResource PillButton}" Click="OnSelectSafe" Margin="0,0,8,0"/>
+                    <Button Content="Clear" Theme="{StaticResource PillButton}" Click="OnClear" Margin="0,0,8,0"/>
+                    <Button x:Name="CleanButton" Content="Review and clean..." Theme="{StaticResource DangerButton}" Padding="14,7" Click="OnClean" IsEnabled="False"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border x:Name="ResultCard" Theme="{StaticResource Card}" Padding="16,12" Margin="0,8,0,0" IsVisible="False">
+            <StackPanel>
+                <TextBlock x:Name="ResultTitle" Theme="{StaticResource SectionTitle}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="ResultText" Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <ItemsControl x:Name="CategoryList" Margin="0,8,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="ui:CategoryVm">
+                    <Border Theme="{StaticResource Card}" Margin="0,0,0,8" Padding="0">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="30,*,Auto,92,22" Margin="14,11,14,11" Background="Transparent" PointerReleased="OnHeaderClick" Tag="{Binding}" Cursor="Hand">
+                                <CheckBox Classes="compact" IsChecked="{Binding AllSelected, Mode=OneWay}" IsEnabled="{Binding CanSelect}" Tag="{Binding}" Click="OnCategoryCheck" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" Theme="{StaticResource Body}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Sub}" Theme="{StaticResource Faint}"/>
+                                </StackPanel>
+                                <Border Grid.Column="2" CornerRadius="9" Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center" Background="{Binding BadgeBg}">
+                                    <TextBlock Text="{Binding Badge}" FontSize="11" Foreground="{Binding BadgeFg}"/>
+                                </Border>
+                                <TextBlock Grid.Column="3" Text="{Binding TotalText}" Theme="{StaticResource Body}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <PathIcon Grid.Column="4" Data="{Binding Arrow}" Width="9" Height="9" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <StackPanel IsVisible="{Binding Expanded}">
+                                <Rectangle Height="1" Fill="{StaticResource StrokeBrush}"/>
+                                <StackPanel Margin="44,10,14,6">
+                                    <TextBlock Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None">
+                                        <Run Text="What it is: " Foreground="{StaticResource TextBrush}"/><Run Text="{Binding What}"/>
+                                    </TextBlock>
+                                    <TextBlock Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,0">
+                                        <Run Text="Why it is safe: " Foreground="{StaticResource TextBrush}"/><Run Text="{Binding WhySafe}"/>
+                                    </TextBlock>
+                                    <TextBlock Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,0">
+                                        <Run Text="If it comes back: " Foreground="{StaticResource TextBrush}"/><Run Text="{Binding Regen}"/>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding DeleteHow}" Theme="{StaticResource Faint}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Shown}" Margin="14,4,14,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="ui:ItemVm">
+                                            <Grid ColumnDefinitions="30,*,Auto,86" Height="30">
+                                                <CheckBox Classes="compact" IsChecked="{Binding Selected, Mode=TwoWay}" IsEnabled="{Binding Selectable}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Display}" Theme="{StaticResource Body}" FontSize="12" VerticalAlignment="Center" ToolTip.Tip="{Binding PathTip}"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Flags}" Foreground="{Binding FlagBrush}" FontSize="11" VerticalAlignment="Center" Margin="8,0,8,0" ToolTip.Tip="{Binding FlagTip}"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding SizeText}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding MoreText}" IsVisible="{Binding HasMore}" Theme="{StaticResource Faint}" Margin="44,2,14,0" TextWrapping="Wrap" TextTrimming="None"/>
+                                <Grid ColumnDefinitions="*,Auto" Margin="44,6,14,0" IsVisible="{Binding HasCommand}">
+                                    <Border Background="#1A1B20" CornerRadius="6" Padding="10,7" VerticalAlignment="Center">
+                                        <SelectableTextBlock Text="{Binding Command}" FontSize="12" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
+                                    </Border>
+                                    <Button Grid.Column="1" Content="Copy command" Theme="{StaticResource PillButton}" Margin="8,0,0,0" Tag="{Binding}" Click="OnCopyCommand" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Rectangle Height="10"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

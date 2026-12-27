@@ -13,6 +13,7 @@
    4. Adds a Start-menu shortcut "Quick Sweep".
    5. Starts the app.
  uninstall.ps1 reverses all of it.
+ Modules (extra pages, C:\Program Files\QuickSweep\modules\*.dll) that are already installed stay when you update; delete the DLL to remove one.
 
  Upgrading from the earlier name of this program ("PC Care": task PcCare, C:\Program Files\PcCare, C:\ProgramData\PcCare, Start-menu
  link "PC Care") is automatic: its settings, sessions and deletion log are copied into the new secured state folder (only
@@ -444,9 +445,24 @@ function Initialize-StateFolder([string]$dir, [string]$OwnerSid = 'S-1-5-32-544'
     return $aside
 }
 
+# Copies the program over what is installed; whatever else is in the folder goes. The modules folder is handled on its own: without
+# -KeepModules it is removed first (no link followed; it throws when a file cannot be deleted, so nothing that failed the trust test can stay
+# and get administrators-only permissions with the rest), then the modules this copy brings go in (same name: replaced).
+function Copy-Program([string]$From, [string]$To, [switch]$KeepModules) {
+    $modules = Join-Path $To 'modules'
+    if (-not $KeepModules) { Remove-AdminTree $modules }
+    robocopy $From $To /MIR /NFL /NDL /NJH /NJS /NP /XF install-state.json /XD $modules (Join-Path $From 'modules') | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy failed with code $LASTEXITCODE" }
+    if (Test-Path -LiteralPath (Join-Path $From 'modules')) {
+        robocopy (Join-Path $From 'modules') $modules /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy failed with code $LASTEXITCODE (modules)" }
+    }
+}
+
 if (-not (Test-Path (Join-Path $Source 'QuickSweep.exe'))) {
     throw "No QuickSweep.exe in '$Source'. Run .\build.ps1 first (or pass -Source)."
 }
+$Source = (Resolve-Path -LiteralPath $Source).ProviderPath
 if ($ImportSettings) {
     # fail before anything is changed when the file is not there
     if (-not (Test-Path -LiteralPath $ImportSettings -PathType Leaf)) { throw "-ImportSettings: file not found: $ImportSettings" }
@@ -470,9 +486,16 @@ if (-not (Test-UnderDirectory $exe $programFiles)) { throw "$exe is not below th
 New-Item -ItemType Directory -Force $installDir | Out-Null
 # the folder the elevated task will run from must be writable by administrators only: refuse otherwise (nothing has been copied yet)
 if (-not (Test-TrustedStateFolder $installDir)) { throw "$installDir is not an administrators-only folder (see the warning above), so Quick Sweep will not be installed into it." }
+# modules somebody installed stay, but only when the folder passes the trust test as it was found (before any permission is written): the app
+# would load them with administrator rights
+$modules = Join-Path $installDir 'modules'
+$keepModules = (Test-Exists $modules) -and (Test-TrustedStateFolder $modules) -and (Test-AdminOnlyTree $modules)
 Set-AdminOnlyAcl $installDir                       # the complete descriptor, written before anything is copied in (what arrives inherits it)
-robocopy $Source $installDir /MIR /NFL /NDL /NJH /NJS /NP /XF install-state.json | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "robocopy failed with code $LASTEXITCODE" }
+Copy-Program $Source $installDir -KeepModules:$keepModules
+foreach ($m in @(Get-ChildItem -LiteralPath $modules -Filter *.dll -ErrorAction SilentlyContinue)) {
+    $own = Test-Path -LiteralPath (Join-Path (Join-Path $Source 'modules') $m.Name)
+    Write-Host "      module $($m.Name) ($(if ($own) { 'from this copy' } else { 'was already installed, kept' }))"
+}
 Set-AdminOnlyTree $installDir                       # every copied file and folder gets the complete descriptor, one by one (a link anywhere below stops the install)
 if (-not (Test-AdminOnlyTree $installDir)) { throw "What was copied to $installDir is not administrators-only (see the warnings above); the logon task was not changed." }
 # files from a downloaded zip carry the "downloaded from the internet" mark; the copy in Program Files should not

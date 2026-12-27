@@ -27,26 +27,33 @@ public partial class MainWindow : Window
         foreach (var n in _nav) AddNav(n.Key, n.Title);
         ElevText.Text = Elevation.IsElevated ? "Running with admin rights" : "No admin rights: CPU temperature and drive health need the logon task (install.ps1)";
         SourceInitialized += (_, _) => WindowEffects.Apply(this, false);
-        Closed += (_, _) => { if (_current is IPage p0) p0.OnHidden(); };
+        Closed += (_, _) => { Tell(_current, false); };
     }
 
     void AddNav(string key, string title)
     {
         var rb = new RadioButton { Content = title, Style = (Style)FindResource("NavItem"), Tag = key, GroupName = "nav" };
-        rb.Checked += (_, _) => Navigate(key);
+        rb.Checked += (_, _) => { if (_current == null || _current != _pages.GetValueOrDefault(key)) Navigate(key); };     // Navigate itself checks the button of the page it shows
         NavPanel.Children.Add(rb);
     }
 
     public void Navigate(string key)
     {
         var entry = _nav.FirstOrDefault(n => n.Key == key) ?? _nav[0];
-        if (_current is IPage old) old.OnHidden();
+        Tell(_current, false);
         if (!_pages.TryGetValue(entry.Key, out var page)) _pages[entry.Key] = page = entry.Create();
         PageHost.Content = page;
         _current = page;
         foreach (RadioButton r in NavPanel.Children.OfType<RadioButton>())
             if ((string)r.Tag == entry.Key && r.IsChecked != true) r.IsChecked = true;
-        if (page is IPage p) p.OnShown();
+        Tell(page, true);
+    }
+
+    /// <summary>A page that fails here (one of a module, say) is logged; it must not stop the window from closing or showing another page.</summary>
+    internal static void Tell(UserControl? page, bool shown)
+    {
+        try { if (page is IPage p) { if (shown) p.OnShown(); else p.OnHidden(); } }
+        catch (Exception e) { Log.Write($"{page!.GetType().Name} failed when it was {(shown ? "shown" : "hidden")}: {e}"); }
     }
 
     public UserControl? Current => _current;

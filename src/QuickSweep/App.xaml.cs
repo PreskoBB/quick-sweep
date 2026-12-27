@@ -253,11 +253,9 @@ public partial class App : Application
         {
             // Anything that can reach this event can write the inbox file, so the only thing it can ever ask for is
             // an allowlisted key (open the main window, toggle the flyout, show one known page). No commands, no paths.
+            // Read on the UI thread: a key that is not built in loads the modules, and their pages live there.
             while (evt.WaitOne())
-            {
-                var req = OpenRequest.Take(startup: false);
-                if (req is { } r) HandleRequest(r);
-            }
+                Dispatcher.BeginInvoke(() => { if (OpenRequest.Take(startup: false) is { } r) HandleRequest(r); });
         }) { IsBackground = true, Name = "QuickSweep.OpenEvent" };
         t.Start();
 

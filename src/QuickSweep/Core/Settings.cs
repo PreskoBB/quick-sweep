@@ -116,8 +116,22 @@ public sealed class AppSettings
     public static AppSettings? Parse(string json)
     {
         var s = JsonSerializer.Deserialize<AppSettings>(json, Opt);
+        s?.DropNulls();
         s?.MigrateLegacy();
         return s;
+    }
+
+    /// <summary>A list that is null in the file, or holds a null, would stop every page that reads it, Settings included.</summary>
+    void DropNulls()
+    {
+        static List<string> Texts(List<string>? l, params string[] missing) => l == null ? new(missing) : l.Where(x => x != null).ToList();
+        ExtraGameFolders = Texts(ExtraGameFolders);
+        ProtectedFolders = Texts(ProtectedFolders);
+        BackgroundProcesses = Texts(BackgroundProcesses, DefaultBackgroundProcesses);
+        ScriptRuntimes = Texts(ScriptRuntimes, DefaultScriptRuntimes);
+        AgentApps = Texts(AgentApps, DefaultAgentApps);
+        ExtraScanFolders = (ExtraScanFolders ?? new()).Where(f => f?.Pattern != null).ToList();
+        foreach (var f in ExtraScanFolders) f.Label ??= "";
     }
 
     void MigrateLegacy()

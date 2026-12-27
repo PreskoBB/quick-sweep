@@ -1,0 +1,40 @@
+<UserControl x:Class="QuickSweep.Ui.NetworkPage"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:QuickSweep.Ui">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30,24,30,28" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Network" Theme="{StaticResource PageTitle}"/>
+            <TextBlock Theme="{StaticResource Caption}" Margin="0,4,0,14" TextWrapping="Wrap" TextTrimming="None"
+                       Text="One small ping every few seconds to your router and to 1.1.1.1. If the lag is not your PC, this shows whether it is your network or the internet."/>
+
+            <Border Theme="{StaticResource Card}" Padding="18,14">
+                <StackPanel>
+                    <TextBlock x:Name="Verdict" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="VerdictSub" Theme="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource Card}" Margin="0,8,0,0" Padding="18,14">
+                <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*">
+                        <TextBlock x:Name="RouterTitle" Text="Router" Theme="{StaticResource SectionTitle}"/>
+                        <TextBlock x:Name="RouterStats" Grid.Column="1" Theme="{StaticResource Caption}" HorizontalAlignment="Right" Margin="12,0,0,0"/>
+                    </Grid>
+                    <ui:LatencyChart x:Name="RouterChart" Height="120" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Theme="{StaticResource Card}" Margin="0,8,0,0" Padding="18,14">
+                <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*">
+                        <TextBlock Text="Internet (1.1.1.1)" Theme="{StaticResource SectionTitle}"/>
+                        <TextBlock x:Name="NetStats" Grid.Column="1" Theme="{StaticResource Caption}" HorizontalAlignment="Right" Margin="12,0,0,0"/>
+                    </Grid>
+                    <ui:LatencyChart x:Name="NetChart" Height="120" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+            <TextBlock Theme="{StaticResource Faint}" Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="None"
+                       Text="Last 10 minutes, one point per ping. Move the pointer over a chart to read the time and exact latency of a ping. A spike is a reply slower than 100 ms or a lost packet (red mark at the bottom). A red arrow at the top is a reply too slow for the chart (above 500 ms), labelled with its real value. During a game the worst ping and the lost packets go into the session summary."/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

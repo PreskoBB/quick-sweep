@@ -1,0 +1,69 @@
+<UserControl x:Class="QuickSweep.Ui.HealthPage"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:QuickSweep.Ui"
+             xmlns:core="using:QuickSweep.Core">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30,24,30,28" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Drive health" Theme="{StaticResource PageTitle}"/>
+            <TextBlock Theme="{StaticResource Caption}" Margin="0,4,0,14" TextWrapping="Wrap" TextTrimming="None"
+                       Text="SMART status, wear, temperature and bad-sector counts of every drive. Quick Sweep compares them with the first reading and warns when a drive gets worse."/>
+
+            <Border Theme="{StaticResource Card}" Padding="16,12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button x:Name="CheckButton" Content="Check now" Theme="{StaticResource AccentButton}" Padding="18,7" Click="OnCheck"/>
+                    <TextBlock x:Name="StatusText" Grid.Column="1" Theme="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                    <Button Grid.Column="2" Content="Accept today's numbers as normal" Theme="{StaticResource GhostButton}" Click="OnAccept" ToolTip.Tip="Forget earlier readings (for example after replacing a cable)"/>
+                </Grid>
+            </Border>
+
+            <ItemsControl x:Name="List" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ui:DriveVm">
+                        <Border Theme="{StaticResource Card}" Margin="0,0,0,8" Padding="18,14">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Theme="{StaticResource SectionTitle}" FontSize="15"/>
+                                        <TextBlock Text="{Binding Sub}" Theme="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" CornerRadius="11" Padding="12,3" Background="{Binding ChipBg}" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Chip}" Foreground="{Binding ChipFg}" FontSize="12" FontWeight="SemiBold"/>
+                                    </Border>
+                                </Grid>
+                                <UniformGrid Columns="4" Margin="0,12,0,0" IsVisible="{Binding HasStats}">
+                                    <StackPanel Margin="0,0,8,8"><TextBlock Text="Temperature" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding Temp}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel Margin="0,0,8,8"><TextBlock Text="Life left" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding Life}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel Margin="0,0,8,8"><TextBlock Text="Reallocated sectors" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding Realloc}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel Margin="0,0,0,8"><TextBlock Text="Pending / uncorrectable" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding Pending}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Power-on time" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding PowerOn}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Written (SSD)" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding Written}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Interface errors" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding Crc}" Theme="{StaticResource Body}" TextTrimming="None"/></StackPanel>
+                                    <StackPanel><TextBlock Text="Wear source" Theme="{StaticResource Faint}"/><TextBlock Text="{Binding LifeSource}" Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None"/></StackPanel>
+                                </UniformGrid>
+                                <TextBlock Text="{Binding Findings}" IsVisible="{Binding HasFindings}" Foreground="{Binding ChipFg}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None" Margin="0,8,0,0"/>
+                                <Expander Header="All SMART attributes" IsVisible="{Binding HasAttrs}" Margin="0,10,0,0" HorizontalAlignment="Stretch" FontSize="12" Foreground="{StaticResource MutedBrush}">
+                                    <ItemsControl ItemsSource="{Binding Attrs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="core:SmartAttr">
+                                                <Grid ColumnDefinitions="36,*,46,46,46,110" Margin="0,1">
+                                                    <TextBlock Text="{Binding Id}" Theme="{StaticResource Faint}"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Theme="{StaticResource Caption}"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Value}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" ToolTip.Tip="Normalised value (higher is better)"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding Worst}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" ToolTip.Tip="Worst value seen"/>
+                                                    <TextBlock Grid.Column="4" Text="{Binding Threshold}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" ToolTip.Tip="Failure threshold"/>
+                                                    <TextBlock Grid.Column="5" Text="{Binding Raw}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" ToolTip.Tip="Raw value"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

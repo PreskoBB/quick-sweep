@@ -166,6 +166,32 @@ switch ($Scenario) {
         icacls (Join-Path $d 'sub\f.txt') /grant '*S-1-5-32-545:(M)' | Out-Null
         Show-Trust 'tree-after-grant' { Test-AdminOnlyTree $d }
     }
+    'copy-program' {
+        # what is installed after an update: with the modules kept, and without
+        foreach ($keep in $true, $false) {
+            foreach ($brings in $true, $false) {
+                $from = Join-Path $Work "from-$keep-$brings"; $to = Join-Path $Work "to-$keep-$brings"
+                New-Item -ItemType Directory -Force $from, "$to\modules" | Out-Null
+                'new' | Set-Content "$from\QuickSweep.exe"
+                if ($brings) { New-Item -ItemType Directory "$from\modules" | Out-Null; 'new' | Set-Content "$from\modules\own.dll" }
+                'old, longer' | Set-Content "$to\QuickSweep.exe"; 'x' | Set-Content "$to\leftover.dll"; 'x' | Set-Content "$to\install-state.json"
+                'old, longer' | Set-Content "$to\modules\own.dll"; 'x' | Set-Content "$to\modules\other.dll"
+                Copy-Program $from $to -KeepModules:$keep
+                "keep=$keep,brings=$brings=" + ((Get-ChildItem $to -Recurse -File | ForEach-Object { $_.FullName.Substring($to.Length + 1) + ':' + (Get-Content $_.FullName).Substring(0, 1) } | Sort-Object) -join ' ')
+            }
+        }
+    }
+    'copy-program-untrusted' {
+        $from = Join-Path $Work 'from'; New-Item -ItemType Directory -Force $from | Out-Null; 'new' | Set-Content "$from\QuickSweep.exe"
+        $to = Join-Path $Work 'locked'; New-Item -ItemType Directory -Force "$to\modules" | Out-Null; 'planted' | Set-Content "$to\modules\p.dll"
+        $h = [IO.File]::Open("$to\modules\p.dll", 'Open', 'Read', 'Read')          # held open without sharing deletion
+        try { Copy-Program $from $to; 'locked=copied anyway' } catch { 'locked=stopped' } finally { $h.Dispose() }
+        $to = Join-Path $Work 'linked'; $target = Join-Path $Work 'target'; New-Item -ItemType Directory -Force "$to\modules", $target | Out-Null; 'x' | Set-Content "$target\keep.txt"
+        New-Item -ItemType Junction -Path "$to\modules\sub" -Target $target | Out-Null
+        Copy-Program $from $to
+        "modules-left=$(Exists "$to\modules")"
+        "target-kept=$(Exists "$target\keep.txt")"
+    }
     'trust-system' {
         "trusted=$(Test-TrustedStateFolder (Join-Path ([Environment]::SystemDirectory) 'drivers\etc') 3>$null)"
     }

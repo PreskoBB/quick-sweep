@@ -27,6 +27,11 @@ public sealed class Alert
 /// </summary>
 public sealed class AlertEngine
 {
+#if LINUX
+    const string SystemDrive = "/", FullTitle = "The system drive is almost full", FullWhere = "on the system drive. Linux needs room for updates and logs", Os = "Linux";
+#else
+    const string SystemDrive = "C", FullTitle = "C: is almost full", FullWhere = "on C:. Windows needs room to update and swap", Os = "Windows";
+#endif
     readonly AppSettings _s;
     readonly Dictionary<string, Alert> _active = new();
     readonly Dictionary<string, DateTime> _lastNotified = new();
@@ -105,10 +110,10 @@ public sealed class AlertEngine
     public void EvaluateSlow(Telemetry t, List<AppGroup> groups)
     {
         if (!_s.AlertsEnabled) { ClearAll(); return; }
-        var c = t.Drives.FirstOrDefault(d => d.Letter == "C");
+        var c = t.Drives.FirstOrDefault(d => d.Letter == SystemDrive);
         if (c != null)
             Set("c-low", c.Free < _s.LowSpaceGb * 1024L * 1024 * 1024,
-                "C: is almost full", $"Only {c.Free / 1073741824.0:0.0} GB free on C:. Windows needs room to update and swap; open the Disk Cleaner.", "disk");
+                FullTitle, $"Only {c.Free / 1073741824.0:0.0} GB free {FullWhere}; open the Disk Cleaner.", "disk");
 
         // kernel pool: large (or growing fast) AND the PC is short of memory. A big pool with plenty of free RAM is only cache.
         double pool = t.Mem.KernelPool;
@@ -116,7 +121,7 @@ public sealed class AlertEngine
         double bigPool = _s.PoolAlertGb * 1073741824;
         bool poolLarge = pool > bigPool || (ps.Count >= 20 && pool > bigPool / 2 && Growth(ps) > 1.5 * 1073741824 && Monotone(ps, 0.8));
         bool pressure = UnderMemoryPressure(t.Mem, ActiveHas("kernel-pool"));
-        Set("kernel-pool", poolLarge && pressure, "Windows kernel memory is ballooning",
+        Set("kernel-pool", poolLarge && pressure, Os + " kernel memory is ballooning",
             $"Kernel pool is {pool / 1073741824.0:0.0} GB and memory is tight ({t.Mem.Available / 1073741824.0:0.0} GB free, {t.Mem.CommitPct:0}% committed). Large file scans cause this; a restart resets it.", "memory");
 
         // leaks: steady growth of one app

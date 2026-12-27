@@ -3,17 +3,6 @@ using QuickSweep.Native;
 
 namespace QuickSweep.Core;
 
-public sealed class AppGroup
-{
-    public string Key = "";
-    public string Name = "";
-    public string? ExePath;
-    public long PrivateBytes, Commit;
-    public int Count;
-    public bool Protected;
-    public List<ProcInfo> Procs = new();
-}
-
 /// <summary>Maps processes to per-app groups (all Firefox processes = one row) using the exe's product name.</summary>
 public static class ProcessInsight
 {

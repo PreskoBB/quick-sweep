@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- compile against Quick Sweep, but bring no copy of it: a module is one DLL -->
+    <ProjectReference Include="..\..\src\QuickSweep\QuickSweep.csproj" Private="false" ExcludeAssets="runtime;native" />
+  </ItemGroup>
+
+</Project>

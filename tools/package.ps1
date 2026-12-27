@@ -18,6 +18,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not (Test-Path (Join-Path $Dist 'QuickSweep.exe'))) { throw "No QuickSweep.exe in $Dist. Run build.ps1 first." }
+if (Test-Path (Join-Path $Dist 'modules')) { throw "$Dist was built with modules, and the release is the plain program. Run build.ps1 without -Module first." }
 $name = "QuickSweep-$Version"
 $stage = Join-Path $OutDir $name
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }

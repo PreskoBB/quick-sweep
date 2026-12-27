@@ -19,6 +19,8 @@ public sealed class CleanItem : INotifyPropertyChanged
     public string? Denied;            // set when the guard refuses it
     public DeleteMode Mode;
     public string? Note;
+    /// <summary>Which file or folder was measured (Linux: device, number, birth). Another one in its place is not what was confirmed.</summary>
+    public (ulong Device, ulong Number, long Born) Seen;
 
     bool _selected;
     public bool Selected
@@ -40,6 +42,10 @@ public sealed class CleanCategory
     /// <summary>Windows owns this data: we only report its size and point to Windows' own cleanup.</summary>
     public bool ManagedByWindows;
     public bool NeedsAdmin;
+    /// <summary>Emptying cannot be taken back or is a judgement call: "Select all safe" leaves it unticked (used on Linux).</summary>
+    public bool AskFirst;
+    /// <summary>For <see cref="ManagedByWindows"/> categories on Linux ("managed by the system"): the command to copy.</summary>
+    public string Command = "";
     public Func<CleanContext, IEnumerable<RootSpec>> Roots = _ => Array.Empty<RootSpec>();
     /// <summary>Optional filter on measured items (for example "untouched for 30 days").</summary>
     public Func<CleanContext, CleanItem, bool>? Keep;
@@ -47,25 +53,6 @@ public sealed class CleanCategory
 
 /// <param name="ChildrenAreItems">true: every entry inside the folder is its own item (the folder stays)</param>
 public readonly record struct RootSpec(string Path, string Display, bool ChildrenAreItems);
-
-public sealed class CleanContext
-{
-    public AppSettings Settings { get; }
-    public PathGuard Guard { get; }
-    // all from Windows' own records, never from environment variables (an unprivileged program can change those)
-    public string Local = TrustedPaths.Local;
-    public string Roaming = TrustedPaths.Roaming;
-    public string Profile = TrustedPaths.Profile;
-    public string ProgramData = TrustedPaths.ProgramData;
-    public string Windows = TrustedPaths.Windows;
-    public string Temp = TrustedPaths.Temp;
-    public string SystemDrive;
-    public CleanContext(AppSettings s, PathGuard? guard = null)
-    {
-        Settings = s; Guard = guard ?? new PathGuard(s);
-        SystemDrive = TrustedPaths.SystemDrive;
-    }
-}
 
 public sealed class CategoryResult
 {

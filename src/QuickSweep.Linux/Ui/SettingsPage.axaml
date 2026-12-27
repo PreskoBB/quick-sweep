@@ -1,0 +1,88 @@
+<UserControl x:Class="QuickSweep.Ui.SettingsPage"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30,24,30,28" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Theme="{StaticResource PageTitle}"/>
+
+            <Border Theme="{StaticResource Card}" Margin="0,16,0,0" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="Behaviour" Theme="{StaticResource SectionTitle}"/>
+                    <CheckBox x:Name="SwNotify" Theme="{StaticResource Switch}" Margin="0,12,0,0" Content="Quiet notification when a game closes (session saved)" Click="OnChanged"/>
+                    <CheckBox x:Name="SwAlerts" Theme="{StaticResource Switch}" Margin="0,10,0,0" Content="Alerts when something is really wrong (heat, full disk, leaks)" Click="OnChanged"/>
+                    <CheckBox x:Name="SwPing" Theme="{StaticResource Switch}" Margin="0,10,0,0" Content="Ping monitor (one packet every few seconds to the router and 1.1.1.1)" Click="OnChanged"/>
+                    <CheckBox x:Name="SwLogin" Theme="{StaticResource Switch}" Margin="0,10,0,0" Content="Start at login, without opening the window" Click="OnStartAtLogin"/>
+                    <CheckBox x:Name="SwKeep" Theme="{StaticResource Switch}" Margin="0,10,0,0" Content="Keep running in the background when the window is closed" Click="OnKeepRunning"/>
+                    <TextBlock x:Name="TrayNote" Theme="{StaticResource Faint}" Margin="48,4,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBlock x:Name="LoginError" Theme="{StaticResource Caption}" Foreground="{StaticResource WarnBrush}" Margin="0,6,0,0" TextWrapping="Wrap" TextTrimming="None" IsVisible="False"/>
+                    <TextBlock Text="Quick Sweep never plays sounds and never pops anything up while you play." Theme="{StaticResource Faint}" Margin="0,12,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource Card}" Margin="0,10,0,0" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="Alert limits" Theme="{StaticResource SectionTitle}"/>
+                    <Grid Margin="0,12,0,0" ColumnDefinitions="300,90,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                        <TextBlock Text="CPU temperature above (°C)" Theme="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TbCpu" Grid.Column="1" Margin="0,0,0,8" LostFocus="OnChanged"/>
+                        <TextBlock Text="GPU temperature above (°C)" Grid.Row="1" Theme="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TbGpu" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" LostFocus="OnChanged"/>
+                        <TextBlock Text="Free space below (GB)" Grid.Row="2" Theme="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TbSpace" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8" LostFocus="OnChanged"/>
+                        <TextBlock Text="Kernel memory alert: at or above (GB)" Grid.Row="3" Theme="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                        <TextBox x:Name="TbPool" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8" LostFocus="OnChanged"/>
+                        <TextBlock Text="... and available RAM below (GB)" Grid.Row="4" Theme="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="TbPoolRam" Grid.Row="4" Grid.Column="1" Margin="0,0,0,8" LostFocus="OnChanged"/>
+                        <TextBlock Text="... or RAM and swap used above (%)" Grid.Row="5" Theme="{StaticResource Body}" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TbPoolCommit" Grid.Row="5" Grid.Column="1" LostFocus="OnChanged"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource Card}" Margin="0,10,0,0" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="Game detection" Theme="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="Games from Steam (Proton too), Heroic, Lutris, Bottles, itch and Prism Launcher are recognised automatically. Add other game folders here, one per line."
+                               Theme="{StaticResource Caption}" Margin="0,6,0,6" TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBox x:Name="TbGameFolders" AcceptsReturn="True" MinHeight="48" TextWrapping="NoWrap" LostFocus="OnChanged"/>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource Card}" Margin="0,10,0,0" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="Disk cleaner: extra folders to scan" Theme="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="Besides the built-in list of caches, the cleaner can look at folders of your own. One per line: folder pattern | label | idle days (the last two are optional). ~ is your home folder, * works inside one folder name, ** means any number of folders. Idle days: only offer a folder that has not changed for that long. Every match is offered as one item, goes to the Trash, and protected folders are still refused."
+                               Theme="{StaticResource Caption}" Margin="0,6,0,6" TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBox x:Name="TbScan" AcceptsReturn="True" MinHeight="64" MaxHeight="150" TextWrapping="NoWrap" LostFocus="OnChanged"/>
+                    <TextBlock Text="Examples:   ~/projects/*/build | Build output       ~/projects/**/node_modules | node_modules | 30" Theme="{StaticResource Faint}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource Card}" Margin="0,10,0,0" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="Disk cleaner: protected folders" Theme="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="Always protected (cannot be switched off):" Theme="{StaticResource Caption}" Margin="0,6,0,4"/>
+                    <TextBlock x:Name="BuiltInProtected" Theme="{StaticResource Caption}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19"/>
+                    <TextBlock Text="Add your own, one per line. The cleaner never touches these folders or anything inside them, and refuses a folder that contains one. Write full paths: starting with / or ~/, where * stands for part of a name, ? for one character and ** for any number of folders, for example ~/projects/**/src."
+                               Theme="{StaticResource Caption}" Margin="0,12,0,6" TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBox x:Name="TbProtected" AcceptsReturn="True" MinHeight="64" MaxHeight="150" TextWrapping="NoWrap" LostFocus="OnChanged"/>
+                    <TextBlock x:Name="ProtectedWarn" Theme="{StaticResource Caption}" Foreground="{StaticResource WarnBrush}" Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="None" LineHeight="19" IsVisible="False"/>
+                </StackPanel>
+            </Border>
+
+            <Border Theme="{StaticResource Card}" Margin="0,10,0,0" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="Status" Theme="{StaticResource SectionTitle}"/>
+                    <TextBlock x:Name="StatusBlock" Theme="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="None" LineHeight="20"/>
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="Open data folder" Theme="{StaticResource PillButton}" Margin="0,8,8,0" Click="OnOpenData"/>
+                        <Button Content="Export settings..." Theme="{StaticResource PillButton}" Margin="0,8,8,0" Click="OnExport"/>
+                        <Button Content="Import settings..." Theme="{StaticResource PillButton}" Margin="0,8,8,0" Click="OnImport"/>
+                        <Button Content="Quit Quick Sweep" Theme="{StaticResource PillButton}" Margin="0,8,0,0" Click="OnQuit"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="ImportResult" Theme="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

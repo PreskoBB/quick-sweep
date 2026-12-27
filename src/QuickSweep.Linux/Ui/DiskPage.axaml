@@ -1,0 +1,16 @@
+<UserControl x:Class="QuickSweep.Ui.DiskPage"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30,24,30,28" MaxWidth="1000" HorizontalAlignment="Left">
+            <TextBlock Text="Disk cleaner" Theme="{StaticResource PageTitle}"/>
+            <TextBlock Theme="{StaticResource Caption}" Margin="0,4,0,14" TextWrapping="Wrap" TextTrimming="None"
+                       Text="Find what is safe to clean and where the space went. Dry run is on by default: nothing is deleted until you turn it off, tick items and confirm the exact list."/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <RadioButton x:Name="TabClean" Content="Safe to clean" Theme="{StaticResource NavItem}" Width="150" IsChecked="True" GroupName="disktab" Click="OnTab"/>
+                <RadioButton x:Name="TabExplore" Content="Biggest folders" Theme="{StaticResource NavItem}" Width="150" GroupName="disktab" Click="OnTab"/>
+            </StackPanel>
+            <ContentControl x:Name="Host"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

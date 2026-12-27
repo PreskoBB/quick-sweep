@@ -11,7 +11,7 @@ namespace QuickSweep.Core;
 /// </summary>
 public static class GamingFlag
 {
-    public const string Name = @"public\gaming.json";
+    public static readonly string Name = Path.Combine("public", "gaming.json");
     public static string FilePath => Path.Combine(Paths.Public, "gaming.json");
 
     public static void Write(GameInfo g)
@@ -26,13 +26,23 @@ public static class GamingFlag
                 pid = g.Pid
             }, new JsonSerializerOptions { WriteIndented = true });
             if (!StateIo.WriteText(Name, json)) Log.Write("gaming flag not written: " + StateIo.LastWhy);
+#if LINUX
+            // a second copy where other programs of this session look for it; it is gone after a sign-out whatever happens to Quick Sweep
+            if (!Native.SafeIo.TryWriteText(Paths.RuntimeGamingFile, json, append: false, out var why)) Log.Write("gaming flag not written: " + why);
+#endif
         }
         catch (Exception e) { Log.Write("gaming flag write failed: " + e.Message); }
     }
 
     public static void Clear()
     {
-        try { if (!StateIo.Delete(Name)) Log.Write("gaming flag not deleted: " + StateIo.LastWhy); }
+        try
+        {
+            if (!StateIo.Delete(Name)) Log.Write("gaming flag not deleted: " + StateIo.LastWhy);
+#if LINUX
+            if (!Native.SafeIo.TryDelete(Paths.RuntimeGamingFile, out var why)) Log.Write("gaming flag not deleted: " + why);
+#endif
+        }
         catch (Exception e) { Log.Write("gaming flag delete failed: " + e.Message); }
     }
 }

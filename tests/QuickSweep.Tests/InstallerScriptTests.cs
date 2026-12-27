@@ -147,6 +147,30 @@ public class InstallerScriptTests
         Assert.True(m.Groups["aces"].Value == aces, $"{what}: DACL is {m.Groups["aces"].Value}, expected {aces}{all}");
     }
 
+    [Theory]                                                                   // file:first letter of its content ("n"ew, "o"ld, "x" = nobody touched it)
+    [InlineData("keep=True,brings=True", @"install-state.json:x modules\other.dll:x modules\own.dll:n QuickSweep.exe:n")]
+    [InlineData("keep=True,brings=False", @"install-state.json:x modules\other.dll:x modules\own.dll:o QuickSweep.exe:n")]
+    [InlineData("keep=False,brings=True", @"install-state.json:x modules\own.dll:n QuickSweep.exe:n")]
+    [InlineData("keep=False,brings=False", @"install-state.json:x QuickSweep.exe:n")]
+    public void AnUpdateKeepsTrustedModulesAndNothingElse(string which, string expected)
+    {
+        using var sb = new Sandbox();
+        var r = Run("install.ps1", "copy-program", sb.Root);
+        if (r == null) return;
+        var line = r["_raw"].Split('\n', StringSplitOptions.TrimEntries).Single(l => l.StartsWith(which + "="));
+        Assert.Equal(expected, line[(which.Length + 1)..]);
+    }
+
+    [Fact]
+    public void AModulesFolderThatIsNotTrustedIsRemovedOrTheInstallStops()
+    {
+        using var sb = new Sandbox();
+        var r = Run("install.ps1", "copy-program-untrusted", sb.Root);
+        if (r == null) return;
+        Assert.True(r["locked"] == "stopped", r["_raw"]);
+        Assert.True(r["modules-left"] == "False" && r["target-kept"] == "True", r["_raw"]);      // a junction goes as a link; what it points to stays
+    }
+
     [Fact]
     public void AnExplicitGrantToTheCallersOwnAccountDoesNotSurviveTheInstallersDescriptor()
     {

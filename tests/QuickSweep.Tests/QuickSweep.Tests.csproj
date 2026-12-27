@@ -14,6 +14,12 @@
     <PackageReference Include="xunit" Version="2.9.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
     <ProjectReference Include="..\..\src\QuickSweep\QuickSweep.csproj" />
+    <!-- not a reference: ModuleTests loads it from sample-module\ the way the program does -->
+    <ProjectReference Include="..\SampleModule\SampleModule.csproj" ReferenceOutputAssembly="false" OutputItemType="SampleModule" />
   </ItemGroup>
+
+  <Target Name="CopySampleModule" AfterTargets="Build">
+    <Copy SourceFiles="@(SampleModule)" DestinationFolder="$(OutDir)sample-module" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>

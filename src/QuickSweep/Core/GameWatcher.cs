@@ -4,21 +4,11 @@ using QuickSweep.Native;
 
 namespace QuickSweep.Core;
 
-public sealed class GameInfo
-{
-    public string Name = "";
-    public string ExeName = "";
-    public string? Path;
-    public int Pid;
-    public long CreateTime;
-    public DateTime Started = DateTime.Now;
-    public bool ByFullscreen;
-}
-
 /// <summary>
 /// Detects a running game: (1) a visible-window process whose exe lives under a known game folder
 /// (Steam/Epic/Riot/EA/Ubisoft/GOG/Xbox + user folders), or (2) an unknown app holding the foreground in true
-/// fullscreen with the GPU busy for ~15 s. A game session ends when its process exits.
+/// fullscreen with the GPU busy for ~15 s. A game session ends when its process exits. A game found only by (2) is a guess, so
+/// it also ends when it has had no fullscreen window for a minute, and a game from a known folder takes over from it at once.
 /// </summary>
 public sealed class GameWatcher
 {
@@ -43,11 +33,16 @@ public sealed class GameWatcher
     {
         "explorer", "firefox", "chrome", "msedge", "opera", "brave", "vivaldi", "vlc", "mpv", "potplayer", "potplayermini64",
         "wmplayer", "powerpnt", "mstsc", "applicationframehost", "discord", "slack", "teams", "zoom", "obs64", "claude",
-        "code", "devenv", "photoshop", "netflix", "spotify", "searchhost", "shellexperiencehost", "lockapp"
+        "code", "devenv", "photoshop", "netflix", "spotify", "searchhost", "shellexperiencehost", "lockapp",
+        "t3 code", "t3 code (nightly)"
     };
+
+    /// <summary>How long a game found by fullscreen may be without a fullscreen window (alt-tab, a loading screen) before it is let go.</summary>
+    internal static readonly TimeSpan FullscreenGrace = TimeSpan.FromSeconds(60);
 
     readonly AppSettings _s;
     GameInfo? _current;
+    DateTime _lastFullscreen;
     int _fsPid; int _fsTicks; double _fsGpuSum;
     readonly Dictionary<string, string> _steamNames = new(StringComparer.OrdinalIgnoreCase);
     Dictionary<string, string> _epic = new(StringComparer.OrdinalIgnoreCase);
@@ -57,7 +52,13 @@ public sealed class GameWatcher
     public event Action<GameInfo>? Started;
     public event Action<GameInfo>? Ended;
 
-    public GameWatcher(AppSettings s) { _s = s; }
+    // the questions about the real desktop, replaceable in tests
+    internal Func<List<ProcInfo>, ProcInfo?> FindKnown;
+    internal Func<List<ProcInfo>, double, ProcInfo?> FindFullscreen;
+    internal Func<int, bool> HasFullscreenWindow = OwnsFullscreenWindow;
+    internal Func<DateTime> Now = () => DateTime.Now;
+
+    public GameWatcher(AppSettings s) { _s = s; FindKnown = KnownGameCandidates; FindFullscreen = FullscreenCandidate; }
 
     public void Tick(List<ProcInfo> procs, double gpuLoad)
     {
@@ -65,22 +66,38 @@ public sealed class GameWatcher
         if (_current != null)
         {
             bool alive = procs.Any(p => p.Pid == _current.Pid && p.CreateTime == _current.CreateTime);
-            if (!alive)
+            if (!alive) { End(); return; }
+            if (!_current.ByFullscreen) return;
+
+            // only a guess: a real game replaces it, and it is let go once it stops being fullscreen
+            if (FindKnown(procs) is { } real)
             {
-                var g = _current; _current = null; _fsPid = 0; _fsTicks = 0;
-                Ended?.Invoke(g);
+                if (real.Pid == _current.Pid) { _current.ByFullscreen = false; return; }     // the guess was right: from now on it is a known game
+                End();
+                Begin(real, false);
+                return;
             }
+            if (HasFullscreenWindow(_current.Pid)) { _lastFullscreen = Now(); return; }
+            if (Now() - _lastFullscreen < FullscreenGrace) return;
+            Log.Write($"game let go: {_current.Name} has not been fullscreen for {FullscreenGrace.TotalSeconds:0} s");
+            End();
             return;
         }
 
-        var candidates = KnownGameCandidates(procs);
+        var candidates = FindKnown(procs);
         if (candidates is { } known)
         {
             Begin(known, false);
             return;
         }
-        var fs = FullscreenCandidate(procs, gpuLoad);
-        if (fs is { } full) Begin(full, true);
+        var fs = FindFullscreen(procs, gpuLoad);
+        if (fs is { } full) { _lastFullscreen = Now(); Begin(full, true); }
+    }
+
+    void End()
+    {
+        var g = _current!; _current = null; _fsPid = 0; _fsTicks = 0;
+        Ended?.Invoke(g);
     }
 
     void Begin(ProcInfo p, bool fullscreen)
@@ -215,13 +232,29 @@ public sealed class GameWatcher
         Win.GetWindowThreadProcessId(hwnd, out int pid);
         var p = procs.FirstOrDefault(x => x.Pid == pid);
         if (p.Pid == 0 || !IsTrueFullscreen(hwnd)) { _fsPid = 0; _fsTicks = 0; return null; }
-        var stem = p.Name.Replace(".exe", "", StringComparison.OrdinalIgnoreCase).ToLowerInvariant();
-        if (FullscreenIgnore.Contains(stem)) { _fsPid = 0; _fsTicks = 0; return null; }
+        if (IsNeverAGame(p.Name)) { _fsPid = 0; _fsTicks = 0; return null; }
         if (pid != _fsPid) { _fsPid = pid; _fsTicks = 0; _fsGpuSum = 0; }
         _fsTicks++; _fsGpuSum += gpuLoad;
         // ~3 ticks of 5 s with the GPU actually working
         if (_fsTicks >= 3 && _fsGpuSum / _fsTicks >= 20) return p;
         return null;
+    }
+
+    /// <summary>Ordinary programs that are often fullscreen with the GPU busy (browsers, players, editors).</summary>
+    internal static bool IsNeverAGame(string exeName)
+        => FullscreenIgnore.Contains(exeName.Replace(".exe", "", StringComparison.OrdinalIgnoreCase).ToLowerInvariant());
+
+    /// <summary>The process has a visible window that fills a whole screen, in front or behind another one.</summary>
+    static bool OwnsFullscreenWindow(int pid)
+    {
+        bool found = false;
+        Win.EnumWindows((h, _) =>
+        {
+            Win.GetWindowThreadProcessId(h, out int owner);
+            if (owner == pid && Win.IsWindowVisible(h) && IsTrueFullscreen(h)) found = true;
+            return !found;
+        }, 0);
+        return found;
     }
 
     static bool IsTrueFullscreen(nint hwnd)

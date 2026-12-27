@@ -16,7 +16,10 @@ public static class OpenRequest
     public const int MaxBytes = 64;
 
     /// <summary>The page keys of the main window. Kept in one place so the allowlist cannot drift from the navigation.</summary>
-    public static readonly string[] PageKeys = { "sessions", "memory", "startup", "audio", "disk", "health", "network", "settings" };
+    public static readonly string[] BuiltInKeys = { "sessions", "memory", "startup", "audio", "disk", "health", "network", "settings" };
+
+    /// <summary>The same with the pages of the loaded modules.</summary>
+    public static IEnumerable<string> PageKeys => BuiltInKeys.Concat(Modules.All.Select(m => m.Key));     // lazy: a built-in key loads no module
 
     public static (RequestKind kind, string? page) Parse(string? content)
     {

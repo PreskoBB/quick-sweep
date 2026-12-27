@@ -16,6 +16,7 @@ public static class StateFolder
     static readonly SecurityIdentifier SystemSid = new(WellKnownSidType.LocalSystemSid, null);
     static readonly SecurityIdentifier AdminsSid = new(WellKnownSidType.BuiltinAdministratorsSid, null);
     static readonly SecurityIdentifier UsersSid = new(WellKnownSidType.BuiltinUsersSid, null);
+    static readonly SecurityIdentifier CreatorOwnerSid = new(WellKnownSidType.CreatorOwnerSid, null);
     static readonly SecurityIdentifier TrustedInstallerSid = new("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464");
 
     /// <summary>Rights that let an account change what the elevated process will later read or write.</summary>
@@ -26,14 +27,20 @@ public static class StateFolder
     public static bool IsTrusted(SecurityIdentifier? sid, IEnumerable<SecurityIdentifier>? extra = null)
         => sid != null && (sid == SystemSid || sid == AdminsSid || sid == TrustedInstallerSid || (extra?.Contains(sid) ?? false));
 
-    /// <summary>Allow-entries that give anybody but SYSTEM and Administrators a way to write, delete or re-permission.</summary>
+    /// <summary>
+    /// Allow-entries that give anybody but SYSTEM and Administrators a way to write, delete or re-permission. The one excused entry is
+    /// CREATOR OWNER when only children inherit it (Program Files has it): a placeholder for the owner of a future child, and where nobody
+    /// else may create, that is an administrator. Not CREATOR GROUP: the group of an administrator's file can be the user's own.
+    /// </summary>
     public static List<string> PermissiveEntries(FileSystemSecurity sec, IEnumerable<SecurityIdentifier>? extraTrusted = null)
     {
         var bad = new List<string>();
         foreach (FileSystemAccessRule r in sec.GetAccessRules(true, true, typeof(SecurityIdentifier)))
         {
             if (r.AccessControlType != AccessControlType.Allow) continue;
-            if (IsTrusted(r.IdentityReference as SecurityIdentifier, extraTrusted)) continue;
+            var sid = r.IdentityReference as SecurityIdentifier;
+            if (IsTrusted(sid, extraTrusted)) continue;
+            if (sid == CreatorOwnerSid && (r.PropagationFlags & PropagationFlags.InheritOnly) != 0) continue;
             if ((r.FileSystemRights & WriteLike) != 0) bad.Add($"{r.IdentityReference} may {r.FileSystemRights & WriteLike}");
         }
         return bad;

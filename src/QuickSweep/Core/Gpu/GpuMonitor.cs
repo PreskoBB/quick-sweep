@@ -8,7 +8,7 @@ namespace QuickSweep.Core;
 /// (c) the Windows GPU counters for any vendor. The partial readings are merged field by field, so a GPU without a temperature
 /// sensor still shows usage and VRAM. The flyout, tray icon, alerts, Game Mode and the after-game summary all read the result.
 /// </summary>
-public sealed class GpuMonitor : IDisposable
+public sealed partial class GpuMonitor : IDisposable
 {
     static readonly TimeSpan RetryWhenEmpty = TimeSpan.FromSeconds(60), Relist = TimeSpan.FromMinutes(10);
 
@@ -25,10 +25,6 @@ public sealed class GpuMonitor : IDisposable
     {
         _lister = lister; _sources = sources; _now = clock ?? (() => DateTime.UtcNow);
     }
-
-    /// <summary>The sources of a real PC, in the order of the chain.</summary>
-    public static GpuMonitor CreateDefault()
-        => new(new WindowsGpuLister(), new IGpuSource[] { new NvidiaGpuSource(), new LhmGpuSource(), new CounterGpuSource() });
 
     public IReadOnlyList<GpuAdapter> Adapters => _adapters;
     public GpuAdapter? Chosen => _chosen;

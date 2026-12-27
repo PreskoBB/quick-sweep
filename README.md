@@ -4,7 +4,7 @@ A small Windows tray utility that answers one question without opening anything:
 
 Task Manager does not show CPU temperature, hides where memory really goes and says nothing after a game ends. Quick Sweep puts the CPU and GPU temperature as numbers on the tray icon, opens a compact panel when you click it, notices when a game is running and writes a short health summary when the game closes. It can also slow down background work (video encodes, builds, renders) while a game is short on CPU, GPU or RAM, and it has a careful disk cleaner.
 
-It is written in C# on .NET 10 with WPF (no Electron, no web view). On the developer's PC it idles at about 12 MB of private memory and about 0.2 % of one CPU core.
+It is written in C# on .NET 10 with WPF (no Electron, no web view). On the developer's PC it idles at about 12 MB of private memory and about 0.2 % of one CPU core. There is also a [Linux version](#linux), which needs considerably more memory.
 
 ![The tray flyout opening](docs/screenshots/flyout.gif)
 
@@ -22,7 +22,7 @@ More pictures in [`docs/screenshots`](docs/screenshots): sessions, startup apps,
 - It closes on click-away. The window is created once and kept hidden, so it opens instantly.
 
 **Game awareness**
-- A game is detected when a program from a Steam, Epic, GOG, Riot, Ubisoft, EA or Xbox library folder (or a folder you add) shows a real window, or when an unknown program holds the foreground in true fullscreen while the GPU is busy. Nothing is special-cased for particular games.
+- A game is detected when a program from a Steam, Epic, GOG, Riot, Ubisoft, EA or Xbox library folder (or a folder you add) shows a real window, or when an unknown program holds the foreground in true fullscreen while the GPU is busy. In the second case the session also ends when the program has not been fullscreen for a minute, and a game from a library folder takes over at once. Nothing is special-cased for particular games.
 - **Game Mode** slows background work only when the game needs the room. It is on by default and has one switch in the flyout and in Settings. While a game runs it watches the load; nothing is touched until the PC is overloaded **and** background work is part of it. Then it lowers that work to Idle (or Below Normal) priority. It never stops or kills anything, and never touches the game or the program you are looking at.
   - *Background work* is a list you can edit in Settings. The defaults are encoders (ffmpeg, HandBrake, x264, x265, ImageMagick), 3D and slicer tools (Blender, PrusaSlicer, Bambu Studio, Orca Slicer, Cura), build tools (MSBuild, CMake, Ninja, Cargo, rustc), headless Chrome, Chromium and Edge, busy script runtimes (node, bun, deno, python), and everything an AI coding agent such as Claude Code or Codex started (its builds, renders and browsers).
   - *Overloaded* means one of these limits is crossed for most of the last 12 seconds (all editable in Settings):
@@ -143,6 +143,53 @@ In a folder pattern, `*` stands for part of one folder name, `?` for exactly one
 
 Open PowerShell as administrator in the extracted folder and run `.\uninstall.ps1`. It removes the scheduled task, the shortcut, the program files and (unless you pass `-KeepData`) the data folder (a junction or symbolic link is removed as a link and never followed; a data folder that is not administrators-only, and the per-user folder `%LOCALAPPDATA%\QuickSweep` that a plain run may have created, are left in place and named on screen, because nothing is deleted as an administrator inside a folder a normal program can write to), and it removes the PawnIO driver only if `install.ps1` installed it (`-KeepSensorDriver` leaves it).
 
+## Linux
+
+Quick Sweep for Linux is a second program in this repository (`src/QuickSweep.Linux`, Avalonia instead of WPF) with the same pages, the same look and the same words where the thing is the same.
+
+**What it needs.** A 64-bit Intel or AMD PC, glibc 2.27 or newer (musl distributions such as Alpine are not supported) and a graphical session with X11 or XWayland. No .NET and no root: the download carries its runtime and the program runs as you. It also needs libX11, libICE, libSM, libXrandr, libXi, libXcursor, fontconfig and libstdc++, which every desktop has; `install.sh` checks for them and prints the command for your package manager (dnf, apt, pacman, zypper, xbps, emerge, apk) when one is missing.
+
+**Install.** Download [`QuickSweep-linux-x64-1.0.6.tar.gz`](../../releases/download/linux-v1.0.6/QuickSweep-linux-x64-1.0.6.tar.gz) (on the [Releases](../../releases) page the Linux versions are the ones called "Quick Sweep for Linux"), extract it, open a terminal in its folder and run `./install.sh`. Or all of it in a terminal:
+
+```sh
+tar -xzf QuickSweep-linux-x64-1.0.6.tar.gz
+cd QuickSweep-linux-x64-1.0.6
+./install.sh
+```
+
+It copies the program to `~/.local/share/quicksweep`, adds the menu entry and icons, links `~/.local/bin/quicksweep`, asks whether to start at login (`--yes` and `--no-autostart` answer for a script) and starts it. Nothing outside your home folder is changed.
+
+**Update.** Run `install.sh` from the newer download. The running copy (and anything a module runs from the program folder) is stopped and replaced; your settings, installed modules and the start-at-login choice stay.
+
+**Uninstall.** `~/.local/share/quicksweep/app/uninstall.sh`. It asks whether to delete your settings and history too (`--delete-settings` or `--keep-settings` for a script).
+
+**Tray.** KDE, Cinnamon, XFCE, MATE, LXQt, Ubuntu and bars such as Waybar show the two temperatures in the tray and open the panel on a click. Plain GNOME has no tray: Quick Sweep is then an ordinary window, and closing it quits unless you tick "keep running" in Settings. For a tray icon on GNOME add the extension "AppIndicator and KStatusNotifierItem Support".
+
+**What is different from Windows.**
+
+- There is no Audio page and no Game Mode: desktops have the first and Feral GameMode does the second properly.
+- CPU temperature comes from the kernel's sensor drivers. When none is loaded, Settings names the one to load (`sudo modprobe k10temp` for AMD, `coretemp` for Intel).
+- NVIDIA graphics are read through NVML; AMD and Intel through what their kernel drivers publish (how much each gives differs).
+- Drive health, NVMe included, comes from UDisks2, which most desktops have.
+- Games are found by what starts them (Steam with Proton, Heroic, Lutris, Bottles, itch, Prism Launcher) or by the folder they are in; fullscreen windows are not guessed from, because Wayland does not list windows.
+- Startup apps are your `~/.config/autostart` entries, the system's `/etc/xdg/autostart` ones (switched off with your own copy) and your systemd user services.
+- Settings, history and the log are in `~/.local/state/quicksweep`.
+- It uses much more memory than the Windows version: a .NET program with its own drawing needs about 100 MB of private memory on Linux.
+
+**How far it is tested.** The program was installed, used and removed in KDE Plasma 6, Cinnamon and GNOME sessions without a monitor, and installed on Ubuntu, Debian, Fedora, Arch, openSUSE, AlmaLinux and Linux Mint. It has not been used for long on many real PCs yet: if a temperature, a drive or a game is missing on yours, please open an [issue](../../issues) with your distribution, desktop and hardware.
+
+**What needs root is only shown.** The disk cleaner measures the package caches (dnf, apt, pacman, zypper), the system journal, crash dumps, unused Flatpak runtimes and old snaps, and shows the command to copy. Quick Sweep never asks for your password and never runs it.
+
+**Modules** work as on Windows: a module is one DLL in `~/.local/share/quicksweep/app/modules` that references `src/QuickSweep.Linux`. `tools/package-linux.ps1 -Module <project>` builds it into the download, and `-Extra <folder>` adds a folder of the module's own files as `app/modules/<name>/`, programs and scripts in it executable. When that folder has an `uninstall.sh`, uninstalling runs it first, so a module can undo what it changed. Installed modules stay through updates.
+
+**Build and test** (needs the .NET 10 SDK; packaging also needs PowerShell):
+
+```sh
+dotnet test tests/QuickSweep.Linux.Tests -c Release
+pwsh tools/package-linux.ps1 -Version 1.0.6          # on Windows: .\tools\package-linux.ps1 -Version 1.0.6
+packaging/linux/test-distros.sh release/QuickSweep-linux-x64-1.0.6.tar.gz   # install, run and remove it on other distributions (podman)
+```
+
 ## Build from source
 
 You need the .NET 10 SDK on Windows.
@@ -159,6 +206,15 @@ dotnet test tests/QuickSweep.Tests -c Release --filter "Needs!=NonAdmin"   # the
 The tests build their sandboxes under `%QUICKSWEEP_TEST_TMP%` (default: the temp folder). They include real NTFS junctions to prove that a link's target survives. `tests/e2e-security.ps1` runs an isolated `--dev` instance with a scratch data folder. `tests/e2e-game.ps1` starts a stand-in game and refuses to run unless you pass `-IUnderstandThisSlowsRealBackgroundWork`, because Game Mode would slow every real encoder, script and browser while it runs; use it on an idle test PC only.
 
 Developer switches of the executable: `--shots=<dir>` renders every page to PNG without showing a window, add `--demo` to fill them with sample data (add `--gif` for the flyout animation frames), `--dump=<file>` writes the live readings, `--gpu-probe=<file>` writes what each GPU source sees (normal prompt only), `--clean-scan=<file>` runs the cleaner measurement read-only, `--dev` starts a separate instance next to an installed one, `--data=<folder>` gives that instance its own data folder (honored only together with `--dev` and never by an elevated process).
+
+## Modules
+
+A module is a DLL that adds one page of its own to the main window, so a page only you need does not have to go into the program. Quick Sweep without modules is the plain program; nothing is loaded and nothing changes.
+
+- **Write one:** copy `tests/SampleModule`. A module is a class library with one public class that implements `IModule` (a key, a title and the page).
+- **Install one:** build with `.\build.ps1 -Module <your project folder>` and run the installer, or, as an administrator, copy (not move) the DLL into `C:\Program Files\QuickSweep\modules`, then restart Quick Sweep. Modules you installed stay when you update the program. Delete the DLL to remove one.
+- **Safety:** a module runs inside Quick Sweep with the same administrator rights, so only install one you trust. The installed program loads a DLL only when it and all folders above it belong to Administrators, SYSTEM or TrustedInstaller, nobody else can write there and no link is on the way. A module that fails is left out and named in the log.
+- Modules load when the main window opens, so they cost nothing while Quick Sweep sits in the tray.
 
 ## Limits
 

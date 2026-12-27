@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Quick Sweep for Linux: any distribution with glibc, any desktop. Runs as the normal user, never as root. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>quicksweep</AssemblyName>
+    <RootNamespace>QuickSweep</RootNamespace>
+    <Version>1.0.6</Version>
+    <Authors>PreskoBB</Authors>
+    <Product>Quick Sweep</Product>
+    <Copyright>Copyright (c) 2026 PreskoBB. MIT license.</Copyright>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <PathMap>$(MSBuildProjectDirectory)=/_/src/QuickSweep.Linux</PathMap>
+    <NoWarn>$(NoWarn);CS8618;CA1416</NoWarn>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- memory: measured in the tray, see the packaging notes. No trimming: it breaks modules (and the JSON state files) -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <TieredPGO>false</TieredPGO>
+    <TieredCompilation>false</TieredCompilation>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>embedded</DebugType>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- collect after 4 MB of new objects instead of a budget sized by the CPU cache. (System.GC.Gen0Size is ignored) -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+    <!-- MIT. Drive health (UDisks2), the tray host check and notifications; Avalonia's Linux backend uses the same library -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!-- shared with the Windows app, compiled from the same files: the rules and the arithmetic. What differs has the same names in Sys\ -->
+  <ItemGroup>
+    <Compile Include="..\QuickSweep\Core\Alerts.cs;..\QuickSweep\Core\AppGroup.cs;..\QuickSweep\Core\CpuTracker.cs;..\QuickSweep\Core\DriveJudge.cs;..\QuickSweep\Core\DriveModels.cs;..\QuickSweep\Core\GameInfo.cs;..\QuickSweep\Core\GamingFlag.cs;..\QuickSweep\Core\PingMonitor.cs;..\QuickSweep\Core\PingReport.cs;..\QuickSweep\Core\Sessions.cs;..\QuickSweep\Core\Settings.cs;..\QuickSweep\Core\StateIo.cs;..\QuickSweep\Core\SystemMonitor.cs;..\QuickSweep\Core\Telemetry.cs" LinkBase="Shared" />
+    <Compile Include="..\QuickSweep\Core\Gpu\GpuModel.cs;..\QuickSweep\Core\Gpu\GpuMonitor.cs;..\QuickSweep\Native\GpuReading.cs;..\QuickSweep\Native\ProcInfo.cs" LinkBase="Shared" />
+    <Compile Include="..\QuickSweep\Core\Cleaner\CleanModels.cs;..\QuickSweep\Core\Cleaner\DiskScanner.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="QuickSweep.Linux.Tests" />
+  </ItemGroup>
+
+</Project>

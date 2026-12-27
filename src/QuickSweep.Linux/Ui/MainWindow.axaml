@@ -1,0 +1,22 @@
+<Window x:Class="QuickSweep.Ui.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Quick Sweep" Width="1080" Height="720" MinWidth="880" MinHeight="560"
+        Background="{StaticResource BgBrush}" UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen" Icon="/Assets/quicksweep.png">
+    <Grid Background="{StaticResource BgBrush}" ColumnDefinitions="212,*">
+        <Border Background="#18191D" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="10,14,10,12">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,18">
+                    <Image Source="/Assets/quicksweep.png" Width="24" Height="24"/>
+                    <TextBlock Text="Quick Sweep" Theme="{StaticResource SectionTitle}" FontSize="16" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="Runs as your user, never as root" Theme="{StaticResource Faint}" TextWrapping="Wrap" TextTrimming="None" Margin="8,0,0,0"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="NavPanel"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        <ContentControl x:Name="PageHost" Grid.Column="1" Focusable="False"/>
+    </Grid>
+</Window>

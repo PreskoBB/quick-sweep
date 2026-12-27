@@ -1,0 +1,188 @@
+<Window x:Class="QuickSweep.Ui.FlyoutWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:QuickSweep.Ui"
+        xmlns:core="using:QuickSweep.Core"
+        Title="Quick Sweep" Width="384" SizeToContent="Height" WindowDecorations="None" CanResize="False"
+        ShowInTaskbar="False" Topmost="True" Background="{StaticResource BgBrush}" Icon="/Assets/quicksweep.png"
+        WindowStartupLocation="Manual" UseLayoutRounding="True">
+    <Window.Styles>
+        <Style Selector="Border.banner">
+            <Setter Property="Background" Value="#3A2F14"/>
+            <Setter Property="BorderBrush" Value="#6B5420"/>
+        </Style>
+        <Style Selector="Border.banner TextBlock.head">
+            <Setter Property="Foreground" Value="{StaticResource WarnBrush}"/>
+        </Style>
+        <Style Selector="Border.banner.critical">
+            <Setter Property="Background" Value="#4D2328"/>
+            <Setter Property="BorderBrush" Value="#8A3A40"/>
+        </Style>
+        <Style Selector="Border.banner.critical TextBlock.head">
+            <Setter Property="Foreground" Value="{StaticResource BadBrush}"/>
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="Root" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1" Background="{StaticResource BgBrush}">
+        <!-- on a low screen (or a large scale) the cards scroll; the header and the two buttons stay -->
+        <DockPanel Margin="14,12,14,14">
+
+            <!-- header -->
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="/Assets/quicksweep.png" Width="20" Height="20"/>
+                    <TextBlock Text="Quick Sweep" Theme="{StaticResource SectionTitle}" FontSize="15" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Border x:Name="StatusPill" Grid.Column="1" CornerRadius="11" Padding="10,3" Background="#223A2A" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource GoodBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="StatusText" Text="All good" FontSize="12" Foreground="{StaticResource TextBrush}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                </Border>
+                <!-- click-away does not always reach a window on Linux, so it can also be closed here (and with Esc) -->
+                <Button x:Name="CloseButton" Grid.Column="2" Theme="{StaticResource GhostButton}" Padding="6" Margin="6,0,-4,0" Click="OnClose" ToolTip.Tip="Close">
+                    <PathIcon Data="{StaticResource CrossGlyph}" Width="10" Height="10"/>
+                </Button>
+            </Grid>
+
+            <!-- the two ways into the main window -->
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,Auto" Margin="0,10,0,0">
+                <Button Content="Open Quick Sweep" Theme="{StaticResource AccentButton}" Padding="12,8" HorizontalAlignment="Stretch" Click="OnOpenMain"/>
+                <Button Grid.Column="2" Content="Sessions" Theme="{StaticResource PillButton}" Padding="14,8" Click="OnOpenSessions"/>
+            </Grid>
+
+            <!-- the scroll bar sits in the window margin, not on the cards -->
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-10,0">
+                <StackPanel Margin="0,0,10,0">
+                    <ItemsControl x:Name="AlertList" Margin="0,10,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="core:Alert">
+                                <Border Classes="banner" Classes.critical="{Binding IsCritical}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6"
+                                        Cursor="Hand" Tag="{Binding}" PointerReleased="OnAlertClick" ToolTip.Tip="{Binding Detail}">
+                                    <StackPanel>
+                                        <TextBlock Classes="head" Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Detail}" Theme="{StaticResource Caption}" Foreground="#D9D2BF" TextWrapping="Wrap" MaxLines="2" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- CPU + GPU -->
+                    <Grid ColumnDefinitions="*,8,*" Margin="0,10,0,0">
+                        <Border Theme="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="CPU" Theme="{StaticResource Caption}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="CpuTemp" Text="--" Theme="{StaticResource BigNumber}"/>
+                                    <TextBlock Text="°C" Theme="{StaticResource Caption}" FontSize="14" VerticalAlignment="Top" Margin="2,7,0,0"/>
+                                </StackPanel>
+                                <ui:Sparkline x:Name="CpuSpark" Height="24" Margin="0,2,0,6" Min="30" Max="80"/>
+                                <TextBlock x:Name="CpuLine" Text="Load 0%" Theme="{StaticResource Caption}"/>
+                                <ui:BarMeter x:Name="CpuBar" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="CpuNote" Text="" Theme="{StaticResource Faint}" Margin="0,6,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Theme="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock x:Name="GpuName" Text="GPU" Theme="{StaticResource Caption}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="GpuTemp" Text="--" Theme="{StaticResource BigNumber}"/>
+                                    <TextBlock Text="°C" Theme="{StaticResource Caption}" FontSize="14" VerticalAlignment="Top" Margin="2,7,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="GpuNote" Text="" Theme="{StaticResource Faint}" Margin="0,4,0,10" TextWrapping="Wrap" TextTrimming="None" IsVisible="False"/>
+                                <ui:Sparkline x:Name="GpuSpark" Height="24" Margin="0,2,0,6" Min="30" Max="80"/>
+                                <TextBlock x:Name="GpuLine" Text="Load 0%" Theme="{StaticResource Caption}"/>
+                                <ui:BarMeter x:Name="GpuBar" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="VramLine" Text="VRAM" Theme="{StaticResource Caption}" Margin="0,6,0,0"/>
+                                <ui:BarMeter x:Name="VramBar" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- memory -->
+                    <Border Theme="{StaticResource Card}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Memory" Theme="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1" Content="Where did it go?" Theme="{StaticResource GhostButton}" Padding="6,0" FontSize="11" Click="OnMemDetails"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                                <TextBlock x:Name="RamLine" Text="RAM" Theme="{StaticResource Caption}"/>
+                                <TextBlock x:Name="RamPct" Grid.Column="1" Theme="{StaticResource Caption}"/>
+                            </Grid>
+                            <ui:BarMeter x:Name="RamBar" Margin="0,4,0,0"/>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                                <TextBlock x:Name="SwapLine" Text="Swap" Theme="{StaticResource Caption}"/>
+                                <TextBlock x:Name="SwapPct" Grid.Column="1" Theme="{StaticResource Caption}"/>
+                            </Grid>
+                            <ui:BarMeter x:Name="SwapBar" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- storage -->
+                    <Border Theme="{StaticResource Card}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Storage" Theme="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="UptimeText" Grid.Column="1" Theme="{StaticResource Caption}"/>
+                            </Grid>
+                            <ItemsControl x:Name="DriveList" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="ui:DriveRow">
+                                        <Grid ColumnDefinitions="64,*,96" Margin="0,3" ToolTip.Tip="{Binding Path}">
+                                            <TextBlock Text="{Binding Letter}" Theme="{StaticResource Body}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <ui:BarMeter Grid.Column="1" Value="{Binding Used}" Fill="{Binding Fill}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding FreeText}" Foreground="{Binding TextBrush}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- games: Linux has its own game mode, so there is no switch here -->
+                    <Border Theme="{StaticResource Card}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Games" Theme="{StaticResource SectionTitle}"/>
+                            <TextBlock x:Name="GameLine" Text="Waiting for a game." Theme="{StaticResource Caption}" Margin="0,5,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- top memory apps -->
+                    <Border Theme="{StaticResource Card}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Top memory" Theme="{StaticResource SectionTitle}"/>
+                                <TextBlock Grid.Column="1" Text="grouped per app" Theme="{StaticResource Faint}" VerticalAlignment="Center"/>
+                            </Grid>
+                            <ItemsControl x:Name="AppList" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="ui:AppRow">
+                                        <Panel Height="34">
+                                            <Grid ColumnDefinitions="26,*,Auto,52" IsVisible="{Binding NotConfirming}">
+                                                <ui:AppIcon IconName="{Binding IconName}" Label="{Binding Name}" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" Theme="{StaticResource Body}"/>
+                                                    <TextBlock Text="{Binding CountText}" Theme="{StaticResource Faint}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" Margin="6,0,4,0"/>
+                                                <Button Grid.Column="3" Content="End" Theme="{StaticResource GhostButton}" Padding="8,3" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                        IsVisible="{Binding CanEnd}" Tag="{Binding}" Click="OnEndClick" ToolTip.Tip="Ask every process of this app to close"/>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto,Auto" IsVisible="{Binding Confirming}">
+                                                <TextBlock Text="{Binding ConfirmText}" Foreground="{StaticResource WarnBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <Button Grid.Column="1" Content="End now" Theme="{StaticResource DangerButton}" Padding="8,3" FontSize="11" Margin="6,0,4,0" VerticalAlignment="Center" Tag="{Binding}" Click="OnEndConfirm"/>
+                                                <Button Grid.Column="2" Content="Cancel" Theme="{StaticResource PillButton}" Padding="8,3" FontSize="11" VerticalAlignment="Center" Tag="{Binding}" Click="OnEndCancel"/>
+                                            </Grid>
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

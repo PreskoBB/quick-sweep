@@ -104,7 +104,15 @@ public static unsafe class SafeIo
     /// <summary>Reads a small file. Missing = nothing there; Rejected = a link, a redirected path or too large.</summary>
     public static ReadResult TryReadSmall(string path, int maxBytes, out string text, out string why)
     {
-        text = ""; why = "";
+        var r = TryReadBytes(path, maxBytes, out var data, out why);
+        text = r == ReadResult.Ok ? Decode(data, data.Length) : "";
+        return r;
+    }
+
+    /// <summary>The same for a file that is not text.</summary>
+    public static ReadResult TryReadBytes(string path, int maxBytes, out byte[] data, out string why)
+    {
+        data = Array.Empty<byte>(); why = "";
         string norm;
         try { norm = Normalize(path); } catch (Exception e) { why = e.Message; return ReadResult.Rejected; }
         nint h = CreateFileW(norm, GENERIC_READ, SHARE_ALL, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, 0);
@@ -120,7 +128,7 @@ public static unsafe class SafeIo
         var buf = new byte[fs.Length];
         int got = 0;
         while (got < buf.Length) { int r = fs.Read(buf, got, buf.Length - got); if (r <= 0) break; got += r; }
-        text = Decode(buf, got);
+        data = got == buf.Length ? buf : buf[..got];
         return ReadResult.Ok;
     }
 

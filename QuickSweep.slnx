@@ -1,9 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/QuickSweep/QuickSweep.csproj" />
+    <Project Path="src/QuickSweep.Linux/QuickSweep.Linux.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FakeGame/FakeGame.csproj" />
+    <Project Path="tests/QuickSweep.Linux.Tests/QuickSweep.Linux.Tests.csproj" />
     <Project Path="tests/QuickSweep.Tests/QuickSweep.Tests.csproj" />
+    <Project Path="tests/SampleModule/SampleModule.csproj" />
   </Folder>
 </Solution>

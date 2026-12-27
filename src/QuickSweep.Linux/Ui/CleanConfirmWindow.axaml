@@ -1,0 +1,44 @@
+<Window x:Class="QuickSweep.Ui.CleanConfirmWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:QuickSweep.Ui"
+        Title="Confirm" Width="760" Height="600" MinWidth="620" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BgBrush}" UseLayoutRounding="True">
+    <Grid Margin="22,20,22,18" RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <StackPanel>
+            <TextBlock x:Name="HeadText" Theme="{StaticResource PageTitle}" FontSize="20" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Sub" Theme="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+        </StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,10,0,0">
+            <Border x:Name="WarnBox" Background="#3A2F14" BorderBrush="#6B5420" BorderThickness="1" CornerRadius="8" Padding="12,8" IsVisible="False" Margin="0,0,0,8">
+                <TextBlock x:Name="WarnText" Foreground="{StaticResource WarnBrush}" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+            <CheckBox x:Name="RecycleAll" Theme="{StaticResource Switch}" Content="Send everything to the Trash instead (does not free space until you empty it)"/>
+        </StackPanel>
+        <Border Grid.Row="2" Theme="{StaticResource Card}" Margin="0,10,0,0" Padding="4">
+            <ListBox x:Name="PathList" Classes="plain" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:ConfirmRow">
+                        <Grid ColumnDefinitions="*,88,96" Margin="8,3">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Path}" FontSize="11.5" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Note}" FontSize="11" Foreground="{Binding NoteBrush}" IsVisible="{Binding HasNote}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding Size}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" Margin="6,0"/>
+                            <TextBlock Grid.Column="2" Text="{Binding How}" Theme="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+        <StackPanel x:Name="TypeBox" Grid.Row="3" Margin="0,12,0,0" IsVisible="False">
+            <TextBlock x:Name="TypeLabel" Foreground="{StaticResource WarnBrush}" FontSize="12" TextWrapping="Wrap"/>
+            <TextBox x:Name="TypeInput" Margin="0,6,0,0" Width="220" HorizontalAlignment="Left" TextChanged="OnTypeChanged"/>
+        </StackPanel>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancel" Theme="{StaticResource PillButton}" Padding="18,8" Margin="0,0,10,0" IsCancel="True" Click="OnCancel"/>
+            <Button x:Name="Confirm" Theme="{StaticResource DangerButton}" Padding="18,8" Click="OnConfirm"/>
+        </StackPanel>
+    </Grid>
+</Window>

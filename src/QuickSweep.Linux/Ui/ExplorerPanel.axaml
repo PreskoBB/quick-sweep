@@ -1,0 +1,65 @@
+<UserControl x:Class="QuickSweep.Ui.ExplorerPanel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:QuickSweep.Ui">
+    <StackPanel>
+        <Border Theme="{StaticResource Card}" Padding="16,12">
+            <Grid ColumnDefinitions="Auto,Auto,*">
+                <ComboBox x:Name="RootBox" Width="250" SelectionChanged="OnRootChanged" VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="ui:RootChoice">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button x:Name="ScanButton" Grid.Column="1" Content="Scan" Theme="{StaticResource AccentButton}" Padding="18,7" Margin="10,0,0,0" Click="OnScan" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="2" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="Status" Theme="{StaticResource Body}" Text="Pick a drive or folder and press Scan. Read-only: nothing is changed." TextWrapping="Wrap" TextTrimming="None"/>
+                    <TextBlock x:Name="Sub" Theme="{StaticResource Faint}" TextWrapping="Wrap" TextTrimming="None"
+                               Text="A scan of a whole drive fills the page cache with file names. That is harmless: the system takes it back when apps need memory."/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Margin="0,8,0,0" Height="560" ColumnDefinitions="5*,8,6*">
+            <Border Theme="{StaticResource Card}" Padding="0">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Margin="10,8,10,4" ColumnDefinitions="*,78,56,72">
+                        <Button Content="Name" Tag="Name" Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="4,2" Click="OnSort"/>
+                        <Button Grid.Column="1" Content="Size" Tag="Size" Theme="{StaticResource GhostButton}" HorizontalAlignment="Right" Padding="4,2" Click="OnSort"/>
+                        <Button Grid.Column="2" Content="%" Tag="Size" Theme="{StaticResource GhostButton}" HorizontalAlignment="Right" Padding="4,2" Click="OnSort"/>
+                        <Button Grid.Column="3" Content="Files" Tag="Files" Theme="{StaticResource GhostButton}" HorizontalAlignment="Right" Padding="4,2" Click="OnSort"/>
+                    </Grid>
+                    <ListBox x:Name="Tree" Grid.Row="1" Classes="plain" BorderThickness="0" Background="Transparent" SelectionChanged="OnTreeSelect" DoubleTapped="OnTreeDouble"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="ui:TreeRow">
+                                <Grid Margin="6,0,10,0" Height="26" ColumnDefinitions="*,78,56,72">
+                                    <StackPanel Orientation="Horizontal" Margin="{Binding Indent}" VerticalAlignment="Center">
+                                        <Border Width="16" Height="22" Background="Transparent" Tag="{Binding}" PointerReleased="OnToggleClick" Cursor="Hand">
+                                            <PathIcon Data="{Binding Toggle}" Width="8" Height="8" Foreground="{StaticResource MutedBrush}" IsVisible="{Binding HasChildren}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" Theme="{StaticResource Body}" FontSize="12.5" ToolTip.Tip="{Binding Path}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" Theme="{StaticResource Body}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding PctText}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding FilesText}" Theme="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" Theme="{StaticResource Card}" Padding="10">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Margin="2,0,2,8" ColumnDefinitions="Auto,*,Auto">
+                        <Button x:Name="UpButton" Content="Up" Theme="{StaticResource PillButton}" Padding="12,4" Click="OnUp" IsEnabled="False"/>
+                        <TextBlock x:Name="Crumb" Grid.Column="1" Theme="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,10,0"/>
+                        <Button Grid.Column="2" Content="Open folder" Theme="{StaticResource GhostButton}" Padding="8,4" Click="OnShow"/>
+                    </Grid>
+                    <ui:TreemapView x:Name="Map" Grid.Row="1"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>
